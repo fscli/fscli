@@ -129,12 +129,17 @@ function printHelp(stream = process.stdout) {
 }
 
 async function printVersion(stream = process.stdout) {
-  stream.write(version)
+  stream.write(`${version}\n`)
 }
 
 async function main() {
   const rawArgs = process.argv.slice(2)
   const [firstArg] = rawArgs
+
+  if (firstArg === '--help' || firstArg === '-h') {
+    printHelp()
+    return 0
+  }
 
   if (firstArg === '--version' || firstArg === '-v') {
     await printVersion()

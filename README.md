@@ -50,7 +50,7 @@ Basic entry points:
 
 ```sh
 fscli
-fscli help
+fscli --help
 fscli --version
 ```
 
@@ -61,11 +61,11 @@ The command name is the Node file system method name:
 ```sh
 fscli <command> [...positionals]
 fscli <command> --<param> <value> ...
-fscli help
+fscli --help
 fscli --version
 ```
 
-Run `fscli` or `fscli help` to print the live command list from the runtime
+Run `fscli` or `fscli --help` to print the live command list from the runtime
 that is executing it.
 
 Examples:
@@ -115,7 +115,7 @@ positions itself as Node `fs` for your terminal, while the current command
 surface follows the Promise-based file system exports available in the runtime
 that executes it. Different Node or Bun versions and different runtimes can
 change what you see here. For the live list on your machine, run `fscli` or
-`fscli help`.
+`fscli --help`.
 
 | Command      | Parameters                | Flags                                                    |
 | ------------ | ------------------------- | -------------------------------------------------------- |

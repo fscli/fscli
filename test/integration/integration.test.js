@@ -62,9 +62,24 @@ test('prints help when no command is provided', () => {
 
   assert.equal(result.status, 0)
   assert.match(result.stdout, /Usage:/)
+  assert.match(result.stdout, /fscli --help/)
   assert.match(result.stdout, /fscli --version/)
   assert.match(result.stdout, /Commands:/)
   assert.match(result.stdout, /readFile <path> <options>/)
+})
+
+test('prints help for help flags', () => {
+  const longResult = runCli(['--help'], process.cwd())
+
+  assert.equal(longResult.status, 0)
+  assert.match(longResult.stdout, /Usage:/)
+  assert.match(longResult.stdout, /fscli --help/)
+
+  const shortResult = runCli(['-h'], process.cwd())
+
+  assert.equal(shortResult.status, 0)
+  assert.match(shortResult.stdout, /Usage:/)
+  assert.match(shortResult.stdout, /fscli --help/)
 })
 
 test('prints help for the help command', () => {
@@ -72,6 +87,7 @@ test('prints help for the help command', () => {
 
   assert.equal(result.status, 0)
   assert.match(result.stdout, /Usage:/)
+  assert.match(result.stdout, /fscli --help/)
   assert.match(result.stdout, /fscli --version/)
   assert.match(result.stdout, /writeFile <path> <data> <options>/)
 })
