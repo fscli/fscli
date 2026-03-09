@@ -1,3 +1,8 @@
+[![npm version](https://img.shields.io/npm/v/%40fscli%2Ffscli)](https://www.npmjs.com/package/@fscli/fscli)
+[![CI](https://github.com/fscli/fscli/actions/workflows/ci.yaml/badge.svg?branch=master)](https://github.com/fscli/fscli/actions/workflows/ci.yaml)
+[![codecov](https://codecov.io/gh/fscli/fscli/branch/master/graph/badge.svg)](https://codecov.io/gh/fscli/fscli)
+[![license](https://img.shields.io/npm/l/%40fscli%2Ffscli)](LICENSE)
+
 # fscli
 
 `fscli` brings Node `fs` to the terminal with the same method names JavaScript
