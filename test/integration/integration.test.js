@@ -436,7 +436,7 @@ test('runs through bunx when fscli is installed in the current project', async (
   )
 
   const packResult = runNpm(
-    ['pack', '--json', '--pack-destination', sandbox],
+    ['pack', '--json', '--ignore-scripts', '--pack-destination', sandbox],
     repoRoot
   )
 
