@@ -40,13 +40,21 @@ function buildOptions(paramNames) {
   const used = new Set()
 
   return Object.fromEntries(
-    paramNames.map((name) => [
-      name,
-      {
-        type: 'string',
-        short: makeShort(name, used),
-      },
-    ])
+    paramNames.map((name) => {
+      const short = makeShort(name, used)
+
+      return [
+        name,
+        short === undefined
+          ? {
+              type: 'string',
+            }
+          : {
+              type: 'string',
+              short,
+            },
+      ]
+    })
   )
 }
 
@@ -88,54 +96,94 @@ function printResult(result) {
   console.log(result)
 }
 
-const bootstrap = parseArgs({
-  args: process.argv.slice(2),
-  options: {},
-  allowPositionals: true,
-  strict: false,
-})
-
-const [command] = bootstrap.positionals
-
-if (!command) {
-  console.error('Missing command')
-  process.exit(1)
+function getCommands() {
+  return Object.entries(commandMap)
+    .filter(([, fn]) => typeof fn === 'function')
+    .sort(([left], [right]) => left.localeCompare(right))
 }
 
-const fn = commandMap[command]
+function printHelp(stream = process.stdout) {
+  const lines = [
+    'Usage:',
+    '  fscli <command> [...args]',
+    '  fscli help',
+    '',
+    'Arguments can be passed positionally or with generated --name / -X flags.',
+    '',
+    'Commands:',
+    ...getCommands().map(([name, fn]) => {
+      const paramNames = getParamNames(fn)
+      const signature =
+        paramNames.length > 0
+          ? ` ${paramNames.map((param) => `<${param}>`).join(' ')}`
+          : ''
 
-if (typeof fn !== 'function') {
-  console.error(`Unknown command: ${command}`)
-  process.exit(1)
+      return `  ${name}${signature}`
+    }),
+  ]
+
+  stream.write(`${lines.join('\n')}\n`)
 }
 
-const paramNames = getParamNames(fn)
+async function main() {
+  const bootstrap = parseArgs({
+    args: process.argv.slice(2),
+    options: {},
+    allowPositionals: true,
+    strict: false,
+  })
 
-if (paramNames.length === 0 && fn.length > 0) {
-  console.error(`Could not infer argument names for "${command}"`)
-  process.exit(1)
-}
+  const [command] = bootstrap.positionals
 
-const parsed = parseArgs({
-  args: process.argv.slice(3),
-  options: buildOptions(paramNames),
-  allowPositionals: true,
-  strict: false,
-})
-
-const remainingPositionals = [...parsed.positionals]
-
-const orderedArgs = paramNames.map((name) => {
-  if (parsed.values[name] !== undefined) {
-    return decode(parsed.values[name])
+  if (!command || command === 'help') {
+    printHelp()
+    return 0
   }
 
-  if (remainingPositionals.length > 0) {
-    return decode(remainingPositionals.shift())
+  const fn = commandMap[command]
+
+  if (typeof fn !== 'function') {
+    process.stderr.write(`Unknown command: ${command}\n\n`)
+    printHelp(process.stderr)
+    return 1
   }
 
-  return undefined
-})
+  const paramNames = getParamNames(fn)
 
-const result = await fn(...orderedArgs)
-printResult(result)
+  if (paramNames.length === 0 && fn.length > 0) {
+    console.error(`Could not infer argument names for "${command}"`)
+    return 1
+  }
+
+  const parsed = parseArgs({
+    args: process.argv.slice(3),
+    options: buildOptions(paramNames),
+    allowPositionals: true,
+    strict: false,
+  })
+
+  const remainingPositionals = [...parsed.positionals]
+
+  const orderedArgs = paramNames.map((name) => {
+    if (parsed.values[name] !== undefined) {
+      return decode(parsed.values[name])
+    }
+
+    if (remainingPositionals.length > 0) {
+      return decode(remainingPositionals.shift())
+    }
+
+    return undefined
+  })
+
+  const result = await fn(...orderedArgs)
+  printResult(result)
+  return 0
+}
+
+try {
+  process.exitCode = await main()
+} catch (error) {
+  console.error(error instanceof Error ? error.message : String(error))
+  process.exitCode = 1
+}

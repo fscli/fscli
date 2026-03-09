@@ -32,18 +32,49 @@ async function pathExists(path) {
   }
 }
 
-test('fails fast when no command is provided', () => {
+test('prints help when no command is provided', () => {
   const result = runCli([], process.cwd())
 
-  assert.equal(result.status, 1)
-  assert.match(result.stderr, /Missing command/)
+  assert.equal(result.status, 0)
+  assert.match(result.stdout, /Usage:/)
+  assert.match(result.stdout, /Commands:/)
+  assert.match(result.stdout, /readFile <path> <options>/)
 })
 
-test('fails fast for unknown commands', () => {
+test('prints help for the help command', () => {
+  const result = runCli(['help'], process.cwd())
+
+  assert.equal(result.status, 0)
+  assert.match(result.stdout, /Usage:/)
+  assert.match(result.stdout, /writeFile <path> <data> <options>/)
+})
+
+test('prints help for commands without inferred parameters', () => {
+  const preload = dataImport(`
+    const original = Function.prototype.toString
+    Function.prototype.toString = function () {
+      if (this.name === 'readFile') {
+        return 'async function readFile() {}'
+      }
+      return original.call(this)
+    }
+  `)
+
+  const result = runCli(['help'], process.cwd(), {
+    nodeArgs: ['--import', preload],
+  })
+
+  assert.equal(result.status, 0)
+  assert.match(result.stdout, /\n  readFile\n/)
+})
+
+test('prints an error and help for unknown commands', () => {
   const result = runCli(['definitelyNotARealCommand'], process.cwd())
 
   assert.equal(result.status, 1)
   assert.match(result.stderr, /Unknown command: definitelyNotARealCommand/)
+  assert.match(result.stderr, /Usage:/)
+  assert.match(result.stderr, /Commands:/)
 })
 
 test('writes and reads a file with positional arguments', async (t) => {
@@ -195,7 +226,7 @@ test('handles generated short flags when parameter initials collide', async (t) 
   assert.equal(result.stdout, 'collision ok\n')
 })
 
-test('fails when a generated short flag cannot be inferred', async (t) => {
+test('supports parameter names without inferred short flags', async (t) => {
   const sandbox = await mkdtemp(join(tmpdir(), 'fscli-int-'))
   t.after(() => rm(sandbox, { recursive: true, force: true }))
 
@@ -218,8 +249,8 @@ test('fails when a generated short flag cannot be inferred', async (t) => {
     { nodeArgs: ['--import', preload] }
   )
 
-  assert.equal(result.status, 1)
-  assert.match(result.stderr, /ERR_INVALID_ARG_TYPE/)
+  assert.equal(result.status, 0, result.stderr)
+  assert.equal(result.stdout, 'long only\n')
 })
 
 test('fails when argument names cannot be inferred from the function source', () => {
@@ -270,7 +301,38 @@ test('passes through null values returned by parseArgs', () => {
   })
 
   assert.equal(result.status, 1)
-  assert.match(result.stderr, /TypeError|ERR_INVALID_ARG_TYPE/)
+  assert.match(result.stderr, /Received null/)
+})
+
+test('prints upstream file system errors without a stack trace', () => {
+  const result = runCli(
+    ['readFile', './definitely-missing-file.txt'],
+    process.cwd()
+  )
+
+  assert.equal(result.status, 1)
+  assert.match(result.stderr, /ENOENT/)
+  assert.doesNotMatch(result.stderr, /\n\s+at\s/)
+})
+
+test('prints non-error failures through the top-level catch', () => {
+  const preload = dataImport(`
+    import util from 'node:util'
+    import { syncBuiltinESMExports } from 'node:module'
+
+    util.parseArgs = function () {
+      throw 'plain failure'
+    }
+
+    syncBuiltinESMExports()
+  `)
+
+  const result = runCli([], process.cwd(), {
+    nodeArgs: ['--import', preload],
+  })
+
+  assert.equal(result.status, 1)
+  assert.match(result.stderr, /plain failure/)
 })
 
 test('decodes primitive literals before invoking node fs', async (t) => {
