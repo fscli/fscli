@@ -21,7 +21,7 @@ the JavaScript runtime you are already using.
   already know
 - Support global installation for daily terminal use
 - Work cleanly through `npx` and `bunx` when installed locally
-- Accept JSON-friendly argument values for option objects, arrays, booleans, and
+- Accept JSON values for option objects, arrays, booleans, and
   numbers
 - Stay small enough to feel like a native terminal tool, not a framework
 
@@ -46,6 +46,14 @@ npx fscli readFile ./package.json '{"encoding":"utf8"}'
 bunx fscli readFile ./package.json '{"encoding":"utf8"}'
 ```
 
+Basic entry points:
+
+```sh
+fscli
+fscli help
+fscli --version
+```
+
 ## Usage
 
 The command name is the Node file system method name:
@@ -53,7 +61,12 @@ The command name is the Node file system method name:
 ```sh
 fscli <command> [...positionals]
 fscli <command> --<param> <value> ...
+fscli help
+fscli --version
 ```
+
+Run `fscli` or `fscli help` to print the live command list from the runtime
+that is executing it.
 
 Examples:
 
@@ -76,7 +89,7 @@ CLI values are decoded before they are passed into Node:
 - JSON arrays, JSON objects, and JSON strings are parsed with `JSON.parse`
 - Everything else is passed as a plain string
 
-That makes option objects ergonomic:
+That keeps option objects close to normal JavaScript:
 
 ```sh
 fscli mkdir ./tmp/cache '{"recursive":true}'
@@ -100,7 +113,9 @@ fscli mkdir --path .\tmp\nested --options "{\"recursive\":true}"
 This reference reflects the current package on Node `v22.14.0`. `fscli`
 positions itself as Node `fs` for your terminal, while the current command
 surface follows the Promise-based file system exports available in the runtime
-that executes it. Newer or older Node versions can differ slightly.
+that executes it. Different Node or Bun versions and different runtimes can
+change what you see here. For the live list on your machine, run `fscli` or
+`fscli help`.
 
 | Command      | Parameters                | Flags                                                    |
 | ------------ | ------------------------- | -------------------------------------------------------- |

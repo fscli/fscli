@@ -30,9 +30,15 @@ test('README documents install modes and real CLI examples', async () => {
 
   assert.match(readme, /^# fscli/m)
   assert.match(readme, /npm install -g fscli/)
+  assert.match(readme, /fscli help/)
+  assert.match(readme, /fscli --version/)
   assert.match(readme, /npx fscli readFile/)
   assert.match(readme, /bunx fscli readFile/)
   assert.match(readme, /fscli rmdir -P \.\/path\/here/)
+  assert.match(
+    readme,
+    /Different Node or Bun versions and different runtimes can/
+  )
   assert.match(readme, /Command Reference/)
   assert.match(readme, /GitHub: <https:\/\/github\.com\/fscli\/fscli>/)
 })
@@ -44,5 +50,7 @@ test('index.html includes package metadata and distribution links', async () => 
   assert.match(html, /"@type": "SoftwareApplication"/)
   assert.match(html, /https:\/\/github\.com\/fscli\/fscli/)
   assert.match(html, /https:\/\/www\.npmjs\.com\/package\/fscli/)
+  assert.match(html, /fscli --version/)
+  assert.match(html, /Different versions and runtimes can vary\./)
   assert.match(html, /Current command surface/)
 })

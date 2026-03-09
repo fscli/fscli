@@ -6,11 +6,11 @@
     <title>fscli | Node fs for your terminal</title>
     <meta
       name="description"
-      content="fscli brings Node fs to the terminal with familiar method names, JSON-friendly arguments, and clean global, npx, and bunx usage."
+      content="fscli brings Node fs to the terminal with familiar method names and clean global, npx, and bunx usage."
     />
     <meta
       name="keywords"
-      content="fscli,node fs,fs promises,cli,filesystem,node cli,npx,bunx"
+      content="fscli,node fs,filesystem cli,node cli,npx,bunx,bun,terminal"
     />
     <meta name="theme-color" content="#ffffff" />
     <link rel="canonical" href="https://fscli.github.io/fscli/" />
@@ -476,6 +476,9 @@
           </div>
           <pre><code>npm install -g fscli
 
+fscli
+fscli help
+fscli --version
 fscli rmdir -P ./path/here
 fscli readFile ./package.json '{"encoding":"utf8"}'
 fscli mkdir --path ./tmp/nested --options '{"recursive":true}'
@@ -523,7 +526,7 @@ bunx fscli readFile ./package.json '{"encoding":"utf8"}'</code></pre>
 
         <article class="panel">
           <span class="eyebrow">Input model</span>
-          <h2>JSON-friendly without extra wrappers.</h2>
+          <h2>JSON input without extra wrappers.</h2>
           <p>
             <code>fscli</code> decodes booleans, numbers, arrays, objects, and
             quoted JSON strings before invoking Node. That keeps option objects
@@ -556,7 +559,9 @@ fscli readdir . '{"withFileTypes":true}'</code></pre>
             <code>v22.14.0</code>. The package is positioned as Node
             <code>fs</code> for your terminal, while the current command list
             follows the Promise-based file system exports available in the
-            runtime you use.
+            runtime you use. Different versions and runtimes can vary. Run
+            <code>fscli</code> or <code>fscli help</code> to see the live list
+            on your machine.
           </p>
         </div>
         <div class="table-wrap">

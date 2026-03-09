@@ -7,16 +7,41 @@ import { spawnSync } from 'node:child_process'
 import { fileURLToPath } from 'node:url'
 import test from 'node:test'
 
+const packageJsonUrl = new URL('../../package.json', import.meta.url)
+const repoRoot = fileURLToPath(new URL('../../', import.meta.url))
 const cliPath = fileURLToPath(new URL('../../cli/index.js', import.meta.url))
+const npmCliPath = process.env.npm_execpath
+const npmCommand = process.platform === 'win32' ? 'npm.cmd' : 'npm'
+const bunCommand = 'bun'
 
-function runCli(args, cwd, options = {}) {
-  const { nodeArgs = [], encoding = 'utf8' } = options
+function runProcess(command, args, cwd, options = {}) {
+  const { encoding = 'utf8' } = options
 
-  return spawnSync(process.execPath, [...nodeArgs, cliPath, ...args], {
+  return spawnSync(command, args, {
     cwd,
     encoding,
     windowsHide: true,
   })
+}
+
+function runCli(args, cwd, options = {}) {
+  const { nodeArgs = [], encoding = 'utf8' } = options
+
+  return runProcess(process.execPath, [...nodeArgs, cliPath, ...args], cwd, {
+    encoding,
+  })
+}
+
+function runNpm(args, cwd, options = {}) {
+  if (npmCliPath) {
+    return runProcess(process.execPath, [npmCliPath, ...args], cwd, options)
+  }
+
+  return runProcess(npmCommand, args, cwd, options)
+}
+
+function runBunx(args, cwd, options = {}) {
+  return runProcess(bunCommand, ['x', ...args], cwd, options)
 }
 
 function dataImport(source) {
@@ -37,6 +62,7 @@ test('prints help when no command is provided', () => {
 
   assert.equal(result.status, 0)
   assert.match(result.stdout, /Usage:/)
+  assert.match(result.stdout, /fscli --version/)
   assert.match(result.stdout, /Commands:/)
   assert.match(result.stdout, /readFile <path> <options>/)
 })
@@ -46,7 +72,20 @@ test('prints help for the help command', () => {
 
   assert.equal(result.status, 0)
   assert.match(result.stdout, /Usage:/)
+  assert.match(result.stdout, /fscli --version/)
   assert.match(result.stdout, /writeFile <path> <data> <options>/)
+})
+
+test('prints the package version for version flags', async () => {
+  const packageJson = JSON.parse(await readFile(packageJsonUrl, 'utf8'))
+
+  const longResult = runCli(['--version'], process.cwd())
+  assert.equal(longResult.status, 0)
+  assert.equal(longResult.stdout, `${packageJson.version}\n`)
+
+  const shortResult = runCli(['-v'], process.cwd())
+  assert.equal(shortResult.status, 0)
+  assert.equal(shortResult.stdout, `${packageJson.version}\n`)
 })
 
 test('prints help for commands without inferred parameters', () => {
@@ -360,4 +399,52 @@ test('decodes primitive literals before invoking node fs', async (t) => {
   const arrayResult = runCli(['mkdir', arrayPath, '[1]'], sandbox)
   assert.equal(arrayResult.status, 0, arrayResult.stderr)
   assert.equal(await pathExists(arrayPath), true)
+})
+
+test('runs through bunx when fscli is installed in the current project', async (t) => {
+  const sandbox = await mkdtemp(join(tmpdir(), 'fscli-bunx-'))
+  t.after(() => rm(sandbox, { recursive: true, force: true }))
+
+  const packageJson = JSON.parse(await readFile(packageJsonUrl, 'utf8'))
+
+  await writeFile(
+    join(sandbox, 'package.json'),
+    JSON.stringify(
+      {
+        name: 'fscli-bunx-test',
+        private: true,
+      },
+      null,
+      2
+    )
+  )
+
+  const packResult = runNpm(
+    ['pack', '--json', '--pack-destination', sandbox],
+    repoRoot
+  )
+
+  assert.equal(packResult.status, 0, packResult.stderr)
+
+  const [{ filename }] = JSON.parse(packResult.stdout)
+
+  const installResult = runNpm(
+    ['install', '--save-dev', `./${filename}`],
+    sandbox
+  )
+
+  assert.equal(installResult.status, 0, installResult.stderr)
+
+  const versionResult = runBunx(['fscli', '--version'], sandbox)
+
+  assert.equal(versionResult.status, 0, versionResult.stderr)
+  assert.equal(versionResult.stdout, `${packageJson.version}\n`)
+
+  const readResult = runBunx(
+    ['fscli', 'readFile', './package.json', '{"encoding":"utf8"}'],
+    sandbox
+  )
+
+  assert.equal(readResult.status, 0, readResult.stderr)
+  assert.match(readResult.stdout, /"name": "fscli-bunx-test"/)
 })
