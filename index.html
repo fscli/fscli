@@ -45,7 +45,7 @@
         "operatingSystem": "Windows, macOS, Linux",
         "description": "A thin CLI wrapper that brings Node fs to the terminal and lets JavaScript developers run familiar file system methods from the command line.",
         "url": "https://fscli.github.io/fscli/",
-        "downloadUrl": "https://www.npmjs.com/package/fscli",
+        "downloadUrl": "https://www.npmjs.com/package/@fscli/fscli",
         "codeRepository": "https://github.com/fscli/fscli",
         "image": "https://fscli.github.io/fscli/fscli_social_sharing_image.png",
         "license": "https://www.apache.org/licenses/LICENSE-2.0",
@@ -443,7 +443,9 @@
           </span>
         </a>
         <div class="nav-links">
-          <a class="nav-link" href="https://www.npmjs.com/package/fscli">npm</a>
+          <a class="nav-link" href="https://www.npmjs.com/package/@fscli/fscli"
+            >npm</a
+          >
           <a class="nav-link" href="https://github.com/fscli/fscli">GitHub</a>
           <a class="nav-link" href="#reference">Commands</a>
         </div>
@@ -460,8 +462,8 @@
             in your current project.
           </p>
           <div class="hero-actions">
-            <a class="button" href="https://www.npmjs.com/package/fscli">
-              npm install -g fscli
+            <a class="button" href="https://www.npmjs.com/package/@fscli/fscli">
+              npm install -g @fscli/fscli
             </a>
             <a class="button secondary" href="https://github.com/fscli/fscli">
               View source
@@ -474,7 +476,7 @@
             <span>recommended</span>
             <span>global, npx, or bunx</span>
           </div>
-          <pre><code>npm install -g fscli
+          <pre><code>npm install -g @fscli/fscli
 
 fscli
 fscli --help
@@ -517,9 +519,9 @@ bunx fscli rm --path ./tmp/hello.txt --options '{"force":true}'</code></pre>
             <code>package.json</code>, <code>npx fscli</code> and
             <code>bunx fscli</code> work as expected too.
           </p>
-          <pre><code>npm install -g fscli
+          <pre><code>npm install -g @fscli/fscli
 
-npm install --save-dev fscli
+npm install --save-dev @fscli/fscli
 npx fscli readFile ./package.json '{"encoding":"utf8"}'
 bunx fscli readFile ./package.json '{"encoding":"utf8"}'</code></pre>
         </article>
@@ -849,7 +851,7 @@ fscli readdir . '{"withFileTypes":true}'</code></pre>
           >fscli is a small wrapper, not a new file-system abstraction.</span
         >
         <div class="footer-links">
-          <a href="https://www.npmjs.com/package/fscli">npm package</a>
+          <a href="https://www.npmjs.com/package/@fscli/fscli">npm package</a>
           <a href="https://github.com/fscli/fscli">GitHub repository</a>
         </div>
       </footer>

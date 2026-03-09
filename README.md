@@ -30,13 +30,13 @@ the JavaScript runtime you are already using.
 Global install is the recommended setup:
 
 ```sh
-npm install -g fscli
+npm install -g @fscli/fscli
 ```
 
 Local project install also works:
 
 ```sh
-npm install --save-dev fscli
+npm install --save-dev @fscli/fscli
 ```
 
 Then run it from the project root with:
@@ -168,7 +168,7 @@ execution against temporary files and directories.
 ## Links
 
 - GitHub: <https://github.com/fscli/fscli>
-- npm: <https://www.npmjs.com/package/fscli>
+- npm: <https://www.npmjs.com/package/@fscli/fscli>
 - Homepage: <https://fscli.github.io/fscli>
 
 ## License

@@ -9,7 +9,7 @@ const indexUrl = new URL('../../index.html', import.meta.url)
 test('package metadata describes a publishable CLI package', async () => {
   const packageJson = JSON.parse(await readFile(packageJsonUrl, 'utf8'))
 
-  assert.equal(packageJson.name, 'fscli')
+  assert.equal(packageJson.name, '@fscli/fscli')
   assert.match(packageJson.description, /node fs/i)
   assert.deepEqual(packageJson.bin, { fscli: './cli/index.js' })
   assert.equal(
@@ -29,7 +29,7 @@ test('README documents install modes and real CLI examples', async () => {
   const readme = await readFile(readmeUrl, 'utf8')
 
   assert.match(readme, /^# fscli/m)
-  assert.match(readme, /npm install -g fscli/)
+  assert.match(readme, /npm install -g @fscli\/fscli/)
   assert.match(readme, /fscli --help/)
   assert.match(readme, /fscli --version/)
   assert.match(readme, /npx fscli readFile/)
@@ -41,6 +41,10 @@ test('README documents install modes and real CLI examples', async () => {
   )
   assert.match(readme, /Command Reference/)
   assert.match(readme, /GitHub: <https:\/\/github\.com\/fscli\/fscli>/)
+  assert.match(
+    readme,
+    /npm: <https:\/\/www\.npmjs\.com\/package\/@fscli\/fscli>/
+  )
 })
 
 test('index.html includes package metadata and distribution links', async () => {
@@ -49,7 +53,7 @@ test('index.html includes package metadata and distribution links', async () => 
   assert.match(html, /<title>fscli \| Node fs for your terminal<\/title>/)
   assert.match(html, /"@type": "SoftwareApplication"/)
   assert.match(html, /https:\/\/github\.com\/fscli\/fscli/)
-  assert.match(html, /https:\/\/www\.npmjs\.com\/package\/fscli/)
+  assert.match(html, /https:\/\/www\.npmjs\.com\/package\/@fscli\/fscli/)
   assert.match(html, /fscli --help/)
   assert.match(html, /fscli --version/)
   assert.match(html, /Different versions and runtimes can vary\./)

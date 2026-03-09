@@ -1,5 +1,5 @@
 {
-  "name": "fscli",
+  "name": "@fscli/fscli",
   "version": "0.0.0",
   "description": "Run node fs commands from the terminal with familiar method names and arguments.",
   "keywords": [
