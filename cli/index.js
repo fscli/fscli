@@ -2,9 +2,9 @@
 
 import * as fs from 'fs/promises'
 import { parseArgs } from 'util'
+import { version } from './version/index.js'
 
 const commandMap = fs
-const packageJsonUrl = new URL('../package.json', import.meta.url)
 
 function getParamNames(fn) {
   const source = Function.prototype.toString
@@ -108,7 +108,7 @@ function printHelp(stream = process.stdout) {
     'Usage:',
     '  fscli',
     '  fscli <command> [...args]',
-    '  fscli help',
+    '  fscli --help',
     '  fscli --version',
     '',
     'Arguments can be passed positionally or with generated --name / -X flags.',
@@ -129,8 +129,7 @@ function printHelp(stream = process.stdout) {
 }
 
 async function printVersion(stream = process.stdout) {
-  const packageJson = JSON.parse(await fs.readFile(packageJsonUrl, 'utf8'))
-  stream.write(`${packageJson.version}\n`)
+  stream.write(version)
 }
 
 async function main() {
