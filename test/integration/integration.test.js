@@ -442,7 +442,15 @@ test('runs through bunx when fscli is installed in the current project', async (
 
   assert.equal(packResult.status, 0, packResult.stderr)
 
-  const [{ filename }] = JSON.parse(packResult.stdout)
+  const jsonStart = packResult.stdout.indexOf('[')
+  const jsonEnd = packResult.stdout.lastIndexOf(']')
+
+  assert.notEqual(jsonStart, -1, packResult.stdout)
+  assert.notEqual(jsonEnd, -1, packResult.stdout)
+
+  const [{ filename }] = JSON.parse(
+    packResult.stdout.slice(jsonStart, jsonEnd + 1)
+  )
 
   const installResult = runNpm(
     ['install', '--save-dev', `./${filename}`],
