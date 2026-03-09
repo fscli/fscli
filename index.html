@@ -1,83 +1,853 @@
 <!doctype html>
-<html>
+<html lang="en">
   <head>
-    <meta charset="utf-8" />
-    <title>Package Name</title>
-    <script
-      src="https://www.w3.org/Tools/respec/respec-w3c"
-      class="remove"
-      defer
-    ></script>
-    <script class="remove">
-      var respecConfig = {
-        specStatus: 'unofficial',
-        editors: [
-          { name: 'Jori Lehtinen', url: 'https://github.com/jortsupetterson' },
-        ],
-        github: 'z-base/package-name',
-        shortName: 'pn',
-        xref: 'web-platform',
-        group: 'none',
-        lint: {
-          'informative-dfn': true,
-          'local-refs-exist': true,
-          'no-unused-dfns': true,
-        },
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>fscli | Node fs for your terminal</title>
+    <meta
+      name="description"
+      content="fscli brings Node fs to the terminal with familiar method names, JSON-friendly arguments, and clean global, npx, and bunx usage."
+    />
+    <meta
+      name="keywords"
+      content="fscli,node fs,fs promises,cli,filesystem,node cli,npx,bunx"
+    />
+    <meta name="theme-color" content="#ffffff" />
+    <link rel="canonical" href="https://fscli.github.io/fscli/" />
+    <link rel="icon" type="image/png" href="./fscli_logo.png" />
+    <meta property="og:type" content="website" />
+    <meta property="og:title" content="fscli | Node fs for your terminal" />
+    <meta
+      property="og:description"
+      content="Use the same file system method names you write in JavaScript directly from the terminal."
+    />
+    <meta property="og:url" content="https://fscli.github.io/fscli/" />
+    <meta
+      property="og:image"
+      content="https://fscli.github.io/fscli/fscli_social_sharing_image.png"
+    />
+    <meta name="twitter:card" content="summary_large_image" />
+    <meta name="twitter:title" content="fscli | Node fs for your terminal" />
+    <meta
+      name="twitter:description"
+      content="A minimal CLI wrapper that brings Node fs to the terminal for JavaScript developers."
+    />
+    <meta
+      name="twitter:image"
+      content="https://fscli.github.io/fscli/fscli_social_sharing_image.png"
+    />
+    <script type="application/ld+json">
+      {
+        "@context": "https://schema.org",
+        "@type": "SoftwareApplication",
+        "name": "fscli",
+        "applicationCategory": "DeveloperApplication",
+        "operatingSystem": "Windows, macOS, Linux",
+        "description": "A thin CLI wrapper that brings Node fs to the terminal and lets JavaScript developers run familiar file system methods from the command line.",
+        "url": "https://fscli.github.io/fscli/",
+        "downloadUrl": "https://www.npmjs.com/package/fscli",
+        "codeRepository": "https://github.com/fscli/fscli",
+        "image": "https://fscli.github.io/fscli/fscli_social_sharing_image.png",
+        "license": "https://www.apache.org/licenses/LICENSE-2.0",
+        "runtimePlatform": "Node.js >= 18"
       }
     </script>
+    <style>
+      :root {
+        --bg: #ffffff;
+        --text: #111111;
+        --muted: #5f5f5f;
+        --line: rgba(17, 17, 17, 0.12);
+        --line-strong: rgba(17, 17, 17, 0.24);
+        --surface: #f6f6f2;
+        --surface-strong: #efefe8;
+        --max: 1120px;
+        --radius: 24px;
+        --shadow: 0 18px 60px rgba(17, 17, 17, 0.06);
+      }
+
+      * {
+        box-sizing: border-box;
+      }
+
+      html {
+        scroll-behavior: smooth;
+      }
+
+      body {
+        margin: 0;
+        color: var(--text);
+        font-family:
+          'Iowan Old Style', 'Palatino Linotype', 'Book Antiqua', Palatino,
+          Georgia, serif;
+        background:
+          radial-gradient(
+            circle at top left,
+            rgba(17, 17, 17, 0.035),
+            transparent 22rem
+          ),
+          linear-gradient(180deg, #ffffff 0%, #fbfbf9 100%);
+      }
+
+      a {
+        color: inherit;
+        text-decoration-thickness: 0.08em;
+        text-underline-offset: 0.18em;
+      }
+
+      img {
+        display: block;
+        max-width: 100%;
+      }
+
+      code,
+      pre,
+      table,
+      .eyebrow,
+      .nav-link,
+      .chip {
+        font-family:
+          'IBM Plex Mono', 'SFMono-Regular', 'Cascadia Mono', Consolas, Menlo,
+          monospace;
+      }
+
+      .page {
+        width: min(100%, var(--max));
+        margin: 0 auto;
+        padding: 28px 20px 96px;
+      }
+
+      .nav {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 16px;
+        padding: 6px 0 34px;
+      }
+
+      .brand {
+        display: inline-flex;
+        align-items: center;
+        gap: 12px;
+        text-decoration: none;
+      }
+
+      .brand-mark {
+        width: 44px;
+        height: 44px;
+        border-radius: 14px;
+        border: 1px solid var(--line);
+        background: var(--surface);
+        padding: 8px;
+      }
+
+      .brand-copy strong,
+      .brand-copy span {
+        display: block;
+      }
+
+      .brand-copy strong {
+        font-size: 1rem;
+      }
+
+      .brand-copy span {
+        color: var(--muted);
+        font-size: 0.86rem;
+      }
+
+      .nav-links {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 10px;
+      }
+
+      .nav-link {
+        padding: 10px 14px;
+        border: 1px solid var(--line);
+        border-radius: 999px;
+        text-decoration: none;
+        font-size: 0.82rem;
+        letter-spacing: 0.02em;
+      }
+
+      .hero {
+        display: grid;
+        grid-template-columns: minmax(0, 1.2fr) minmax(18rem, 0.8fr);
+        gap: 28px;
+        align-items: stretch;
+        padding-bottom: 56px;
+      }
+
+      .hero-copy,
+      .hero-shell,
+      .panel,
+      .reference {
+        border: 1px solid var(--line);
+        border-radius: var(--radius);
+        background: rgba(255, 255, 255, 0.9);
+        box-shadow: var(--shadow);
+      }
+
+      .hero-copy {
+        padding: 30px;
+      }
+
+      .eyebrow {
+        display: inline-block;
+        margin-bottom: 18px;
+        padding: 7px 11px;
+        border: 1px solid var(--line);
+        border-radius: 999px;
+        font-size: 0.78rem;
+        letter-spacing: 0.08em;
+        text-transform: uppercase;
+      }
+
+      h1,
+      h2,
+      h3 {
+        margin: 0;
+        font-weight: 600;
+        line-height: 0.95;
+      }
+
+      h1 {
+        max-width: 12ch;
+        font-size: clamp(3.4rem, 8vw, 6.8rem);
+        letter-spacing: -0.06em;
+      }
+
+      .lead {
+        max-width: 40rem;
+        margin: 22px 0 0;
+        font-size: 1.12rem;
+        line-height: 1.75;
+        color: var(--muted);
+      }
+
+      .hero-actions {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 12px;
+        margin-top: 28px;
+      }
+
+      .button {
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        padding: 14px 18px;
+        border-radius: 999px;
+        border: 1px solid var(--text);
+        background: var(--text);
+        color: #ffffff;
+        text-decoration: none;
+        font-size: 0.9rem;
+      }
+
+      .button.secondary {
+        background: transparent;
+        color: var(--text);
+        border-color: var(--line-strong);
+      }
+
+      .hero-shell {
+        padding: 24px;
+        background:
+          linear-gradient(
+            180deg,
+            rgba(246, 246, 242, 0.92),
+            rgba(255, 255, 255, 0.98)
+          ),
+          #ffffff;
+      }
+
+      .shell-header {
+        display: flex;
+        justify-content: space-between;
+        gap: 10px;
+        margin-bottom: 16px;
+        color: var(--muted);
+        font-size: 0.8rem;
+        letter-spacing: 0.02em;
+      }
+
+      pre {
+        margin: 0;
+        overflow-x: auto;
+        white-space: pre-wrap;
+        word-break: break-word;
+        font-size: 0.88rem;
+        line-height: 1.75;
+      }
+
+      .hero-shell pre {
+        min-height: 100%;
+      }
+
+      .grid {
+        display: grid;
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+        gap: 20px;
+        margin-bottom: 20px;
+      }
+
+      .panel {
+        padding: 26px;
+      }
+
+      .panel h2 {
+        font-size: clamp(1.8rem, 3vw, 2.5rem);
+        letter-spacing: -0.04em;
+      }
+
+      .panel p,
+      .panel li {
+        color: var(--muted);
+        line-height: 1.75;
+        font-size: 1rem;
+      }
+
+      .panel ul {
+        margin: 18px 0 0;
+        padding-left: 20px;
+      }
+
+      .chips {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 10px;
+        margin-top: 18px;
+      }
+
+      .chip {
+        padding: 8px 11px;
+        border: 1px solid var(--line);
+        border-radius: 999px;
+        background: var(--surface);
+        font-size: 0.8rem;
+      }
+
+      .reference {
+        margin-top: 20px;
+        overflow: hidden;
+      }
+
+      .reference-copy {
+        padding: 26px 26px 18px;
+        border-bottom: 1px solid var(--line);
+      }
+
+      .reference-copy h2 {
+        font-size: clamp(2rem, 3vw, 2.8rem);
+        letter-spacing: -0.05em;
+      }
+
+      .reference-copy p {
+        max-width: 58rem;
+        margin: 16px 0 0;
+        color: var(--muted);
+        line-height: 1.75;
+      }
+
+      .table-wrap {
+        overflow-x: auto;
+      }
+
+      table {
+        width: 100%;
+        border-collapse: collapse;
+        font-size: 0.85rem;
+      }
+
+      th,
+      td {
+        padding: 14px 16px;
+        text-align: left;
+        vertical-align: top;
+        border-bottom: 1px solid var(--line);
+      }
+
+      th {
+        font-size: 0.74rem;
+        letter-spacing: 0.09em;
+        text-transform: uppercase;
+        color: var(--muted);
+        background: rgba(246, 246, 242, 0.9);
+      }
+
+      tbody tr:nth-child(even) {
+        background: rgba(246, 246, 242, 0.55);
+      }
+
+      .footer {
+        display: flex;
+        flex-wrap: wrap;
+        align-items: center;
+        justify-content: space-between;
+        gap: 16px;
+        margin-top: 28px;
+        padding-top: 20px;
+        color: var(--muted);
+        border-top: 1px solid var(--line);
+      }
+
+      .footer-links {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 14px;
+      }
+
+      @media (max-width: 960px) {
+        .hero,
+        .grid {
+          grid-template-columns: 1fr;
+        }
+
+        .hero-copy,
+        .hero-shell,
+        .panel {
+          padding: 22px;
+        }
+      }
+
+      @media (max-width: 640px) {
+        .page {
+          padding-inline: 16px;
+        }
+
+        .nav {
+          align-items: flex-start;
+          flex-direction: column;
+        }
+
+        h1 {
+          max-width: none;
+        }
+
+        th,
+        td {
+          padding: 12px;
+        }
+      }
+    </style>
   </head>
   <body>
-    <section id="abstract">
-      <p>This is required.</p>
-    </section>
-    <section id="sotd">
-      <p>This is required.</p>
-    </section>
-    <section class="informative">
-      <h2>Introduction</h2>
-      <p>Some informative introductory text.</p>
-      <aside class="note" title="A useful note">
-        <p>I'm a note!</p>
-      </aside>
-    </section>
-    <section>
-      <h2>A section</h2>
-      <aside class="example">
-        <p>This is an example.</p>
-        <pre class="js">
-        // Automatic syntax highlighting
-        function someJavaScript(){}
-        </pre>
-      </aside>
-      <section>
-        <h3>I'm a sub-section</h3>
-        <p class="issue" data-number="121">
-          <!-- Issue can automatically be populated from GitHub -->
-        </p>
+    <main class="page">
+      <nav class="nav" aria-label="Primary">
+        <a class="brand" href="https://github.com/fscli/fscli">
+          <img class="brand-mark" src="./fscli_logo.png" alt="fscli logo" />
+          <span class="brand-copy">
+            <strong>fscli</strong>
+            <span>Node fs from the terminal</span>
+          </span>
+        </a>
+        <div class="nav-links">
+          <a class="nav-link" href="https://www.npmjs.com/package/fscli">npm</a>
+          <a class="nav-link" href="https://github.com/fscli/fscli">GitHub</a>
+          <a class="nav-link" href="#reference">Commands</a>
+        </div>
+      </nav>
+
+      <section class="hero">
+        <article class="hero-copy">
+          <span class="eyebrow">Thin by design</span>
+          <h1>Use the fs methods you already know.</h1>
+          <p class="lead">
+            <code>fscli</code> maps terminal commands directly to Node
+            <code>fs</code>. Install it globally for daily use, or run it
+            locally through <code>npx</code> and <code>bunx</code> when it lives
+            in your current project.
+          </p>
+          <div class="hero-actions">
+            <a class="button" href="https://www.npmjs.com/package/fscli">
+              npm install -g fscli
+            </a>
+            <a class="button secondary" href="https://github.com/fscli/fscli">
+              View source
+            </a>
+          </div>
+        </article>
+
+        <aside class="hero-shell" aria-label="Terminal examples">
+          <div class="shell-header">
+            <span>recommended</span>
+            <span>global, npx, or bunx</span>
+          </div>
+          <pre><code>npm install -g fscli
+
+fscli rmdir -P ./path/here
+fscli readFile ./package.json '{"encoding":"utf8"}'
+fscli mkdir --path ./tmp/nested --options '{"recursive":true}'
+fscli cp --src ./src --dest ./backup --options '{"recursive":true}'
+
+npx fscli writeFile ./tmp/hello.txt "hello from fscli" '{"encoding":"utf8"}'
+bunx fscli rm --path ./tmp/hello.txt --options '{"force":true}'</code></pre>
+        </aside>
       </section>
-    </section>
-    <section data-dfn-for="Foo">
-      <h2>Start your spec!</h2>
-      <pre class="idl">
-        [Exposed=Window]
-        interface Foo {
-        attribute DOMString bar;
-        undefined doTheFoo();
-        };
-      </pre>
-      <p>The <dfn>Foo</dfn> interface represents a {{Foo}}.</p>
-      <p>
-        The <dfn>doTheFoo()</dfn> method does the foo. Call it by running
-        {{Foo/doTheFoo()}}.
-      </p>
-      <ol class="algorithm">
-        <li>A |variable:DOMString| can be declared like this.</li>
-      </ol>
-    </section>
-    <section id="conformance">
-      <p>
-        This is required for specifications that contain normative material.
-      </p>
-    </section>
+
+      <section class="grid" aria-label="Package overview">
+        <article class="panel">
+          <span class="eyebrow">What it does</span>
+          <h2>Shell-first access to Node's file system methods.</h2>
+          <p>
+            The command name is the method name. Arguments are passed in method
+            order, either positionally or through generated flags such as
+            <code>--path</code>, <code>--options</code>, and
+            <code>--data</code>.
+          </p>
+          <div class="chips" aria-label="Argument decoding">
+            <span class="chip">true / false</span>
+            <span class="chip">numbers</span>
+            <span class="chip">JSON arrays</span>
+            <span class="chip">JSON objects</span>
+            <span class="chip">quoted JSON strings</span>
+          </div>
+        </article>
+
+        <article class="panel">
+          <span class="eyebrow">How to run it</span>
+          <h2>Global first, local when needed.</h2>
+          <p>
+            Global installation is the cleanest daily workflow. If
+            <code>fscli</code> is listed in the current project's
+            <code>package.json</code>, <code>npx fscli</code> and
+            <code>bunx fscli</code> work as expected too.
+          </p>
+          <pre><code>npm install -g fscli
+
+npm install --save-dev fscli
+npx fscli readFile ./package.json '{"encoding":"utf8"}'
+bunx fscli readFile ./package.json '{"encoding":"utf8"}'</code></pre>
+        </article>
+
+        <article class="panel">
+          <span class="eyebrow">Input model</span>
+          <h2>JSON-friendly without extra wrappers.</h2>
+          <p>
+            <code>fscli</code> decodes booleans, numbers, arrays, objects, and
+            quoted JSON strings before invoking Node. That keeps option objects
+            close to the JavaScript you would already write.
+          </p>
+          <pre><code>fscli mkdir ./tmp/cache '{"recursive":true}'
+fscli writeFile ./data.json '{"ok":true}' '{"encoding":"utf8"}'
+fscli readdir . '{"withFileTypes":true}'</code></pre>
+        </article>
+
+        <article class="panel">
+          <span class="eyebrow">Output model</span>
+          <h2>Minimal printing, no extra protocol.</h2>
+          <ul>
+            <li>Strings are written directly to stdout.</li>
+            <li><code>Uint8Array</code> results are written as raw bytes.</li>
+            <li>
+              Everything else is printed with Node's default console formatting.
+            </li>
+          </ul>
+        </article>
+      </section>
+
+      <section class="reference" id="reference">
+        <div class="reference-copy">
+          <span class="eyebrow">Reference</span>
+          <h2>Current command surface</h2>
+          <p>
+            This table reflects <code>fscli</code> running on Node
+            <code>v22.14.0</code>. The package is positioned as Node
+            <code>fs</code> for your terminal, while the current command list
+            follows the Promise-based file system exports available in the
+            runtime you use.
+          </p>
+        </div>
+        <div class="table-wrap">
+          <table>
+            <thead>
+              <tr>
+                <th scope="col">Command</th>
+                <th scope="col">Parameters</th>
+                <th scope="col">Generated flags</th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr>
+                <td><code>access</code></td>
+                <td><code>path</code>, <code>mode</code></td>
+                <td>
+                  <code>-P</code> / <code>--path</code><br /><code>-M</code> /
+                  <code>--mode</code>
+                </td>
+              </tr>
+              <tr>
+                <td><code>appendFile</code></td>
+                <td>
+                  <code>path</code>, <code>data</code>, <code>options</code>
+                </td>
+                <td>
+                  <code>-P</code> / <code>--path</code><br /><code>-D</code> /
+                  <code>--data</code><br /><code>-O</code> /
+                  <code>--options</code>
+                </td>
+              </tr>
+              <tr>
+                <td><code>chmod</code></td>
+                <td><code>path</code>, <code>mode</code></td>
+                <td>
+                  <code>-P</code> / <code>--path</code><br /><code>-M</code> /
+                  <code>--mode</code>
+                </td>
+              </tr>
+              <tr>
+                <td><code>chown</code></td>
+                <td><code>path</code>, <code>uid</code>, <code>gid</code></td>
+                <td>
+                  <code>-P</code> / <code>--path</code><br /><code>-U</code> /
+                  <code>--uid</code><br /><code>-G</code> / <code>--gid</code>
+                </td>
+              </tr>
+              <tr>
+                <td><code>copyFile</code></td>
+                <td><code>src</code>, <code>dest</code>, <code>mode</code></td>
+                <td>
+                  <code>-S</code> / <code>--src</code><br /><code>-D</code> /
+                  <code>--dest</code><br /><code>-M</code> / <code>--mode</code>
+                </td>
+              </tr>
+              <tr>
+                <td><code>cp</code></td>
+                <td>
+                  <code>src</code>, <code>dest</code>, <code>options</code>
+                </td>
+                <td>
+                  <code>-S</code> / <code>--src</code><br /><code>-D</code> /
+                  <code>--dest</code><br /><code>-O</code> /
+                  <code>--options</code>
+                </td>
+              </tr>
+              <tr>
+                <td><code>glob</code></td>
+                <td><code>pattern</code>, <code>options</code></td>
+                <td>
+                  <code>-P</code> / <code>--pattern</code><br /><code>-O</code>
+                  / <code>--options</code>
+                </td>
+              </tr>
+              <tr>
+                <td><code>lchmod</code></td>
+                <td><code>path</code>, <code>mode</code></td>
+                <td>
+                  <code>-P</code> / <code>--path</code><br /><code>-M</code> /
+                  <code>--mode</code>
+                </td>
+              </tr>
+              <tr>
+                <td><code>lchown</code></td>
+                <td><code>path</code>, <code>uid</code>, <code>gid</code></td>
+                <td>
+                  <code>-P</code> / <code>--path</code><br /><code>-U</code> /
+                  <code>--uid</code><br /><code>-G</code> / <code>--gid</code>
+                </td>
+              </tr>
+              <tr>
+                <td><code>link</code></td>
+                <td><code>existingPath</code>, <code>newPath</code></td>
+                <td>
+                  <code>-E</code> / <code>--existingPath</code><br /><code
+                    >-N</code
+                  >
+                  / <code>--newPath</code>
+                </td>
+              </tr>
+              <tr>
+                <td><code>lstat</code></td>
+                <td><code>path</code>, <code>options</code></td>
+                <td>
+                  <code>-P</code> / <code>--path</code><br /><code>-O</code> /
+                  <code>--options</code>
+                </td>
+              </tr>
+              <tr>
+                <td><code>lutimes</code></td>
+                <td>
+                  <code>path</code>, <code>atime</code>, <code>mtime</code>
+                </td>
+                <td>
+                  <code>-P</code> / <code>--path</code><br /><code>-A</code> /
+                  <code>--atime</code><br /><code>-M</code> /
+                  <code>--mtime</code>
+                </td>
+              </tr>
+              <tr>
+                <td><code>mkdir</code></td>
+                <td><code>path</code>, <code>options</code></td>
+                <td>
+                  <code>-P</code> / <code>--path</code><br /><code>-O</code> /
+                  <code>--options</code>
+                </td>
+              </tr>
+              <tr>
+                <td><code>mkdtemp</code></td>
+                <td><code>prefix</code>, <code>options</code></td>
+                <td>
+                  <code>-P</code> / <code>--prefix</code><br /><code>-O</code> /
+                  <code>--options</code>
+                </td>
+              </tr>
+              <tr>
+                <td><code>open</code></td>
+                <td>
+                  <code>path</code>, <code>flags</code>, <code>mode</code>
+                </td>
+                <td>
+                  <code>-P</code> / <code>--path</code><br /><code>-F</code> /
+                  <code>--flags</code><br /><code>-M</code> /
+                  <code>--mode</code>
+                </td>
+              </tr>
+              <tr>
+                <td><code>opendir</code></td>
+                <td><code>args</code></td>
+                <td><code>-A</code> / <code>--args</code></td>
+              </tr>
+              <tr>
+                <td><code>readFile</code></td>
+                <td><code>path</code>, <code>options</code></td>
+                <td>
+                  <code>-P</code> / <code>--path</code><br /><code>-O</code> /
+                  <code>--options</code>
+                </td>
+              </tr>
+              <tr>
+                <td><code>readdir</code></td>
+                <td><code>path</code>, <code>options</code></td>
+                <td>
+                  <code>-P</code> / <code>--path</code><br /><code>-O</code> /
+                  <code>--options</code>
+                </td>
+              </tr>
+              <tr>
+                <td><code>readlink</code></td>
+                <td><code>path</code>, <code>options</code></td>
+                <td>
+                  <code>-P</code> / <code>--path</code><br /><code>-O</code> /
+                  <code>--options</code>
+                </td>
+              </tr>
+              <tr>
+                <td><code>realpath</code></td>
+                <td><code>path</code>, <code>options</code></td>
+                <td>
+                  <code>-P</code> / <code>--path</code><br /><code>-O</code> /
+                  <code>--options</code>
+                </td>
+              </tr>
+              <tr>
+                <td><code>rename</code></td>
+                <td><code>oldPath</code>, <code>newPath</code></td>
+                <td>
+                  <code>-O</code> / <code>--oldPath</code><br /><code>-N</code>
+                  / <code>--newPath</code>
+                </td>
+              </tr>
+              <tr>
+                <td><code>rm</code></td>
+                <td><code>path</code>, <code>options</code></td>
+                <td>
+                  <code>-P</code> / <code>--path</code><br /><code>-O</code> /
+                  <code>--options</code>
+                </td>
+              </tr>
+              <tr>
+                <td><code>rmdir</code></td>
+                <td><code>path</code>, <code>options</code></td>
+                <td>
+                  <code>-P</code> / <code>--path</code><br /><code>-O</code> /
+                  <code>--options</code>
+                </td>
+              </tr>
+              <tr>
+                <td><code>stat</code></td>
+                <td><code>path</code>, <code>options</code></td>
+                <td>
+                  <code>-P</code> / <code>--path</code><br /><code>-O</code> /
+                  <code>--options</code>
+                </td>
+              </tr>
+              <tr>
+                <td><code>statfs</code></td>
+                <td><code>path</code>, <code>options</code></td>
+                <td>
+                  <code>-P</code> / <code>--path</code><br /><code>-O</code> /
+                  <code>--options</code>
+                </td>
+              </tr>
+              <tr>
+                <td><code>symlink</code></td>
+                <td>
+                  <code>target</code>, <code>path</code>, <code>type_</code>
+                </td>
+                <td>
+                  <code>-T</code> / <code>--target</code><br /><code>-P</code> /
+                  <code>--path</code><br /><code>-Y</code> /
+                  <code>--type_</code>
+                </td>
+              </tr>
+              <tr>
+                <td><code>truncate</code></td>
+                <td><code>path</code>, <code>len</code></td>
+                <td>
+                  <code>-P</code> / <code>--path</code><br /><code>-L</code> /
+                  <code>--len</code>
+                </td>
+              </tr>
+              <tr>
+                <td><code>unlink</code></td>
+                <td><code>path</code></td>
+                <td><code>-P</code> / <code>--path</code></td>
+              </tr>
+              <tr>
+                <td><code>utimes</code></td>
+                <td>
+                  <code>path</code>, <code>atime</code>, <code>mtime</code>
+                </td>
+                <td>
+                  <code>-P</code> / <code>--path</code><br /><code>-A</code> /
+                  <code>--atime</code><br /><code>-M</code> /
+                  <code>--mtime</code>
+                </td>
+              </tr>
+              <tr>
+                <td><code>watch</code></td>
+                <td><code>filename</code>, <code>options</code></td>
+                <td>
+                  <code>-F</code> / <code>--filename</code><br /><code>-O</code>
+                  / <code>--options</code>
+                </td>
+              </tr>
+              <tr>
+                <td><code>writeFile</code></td>
+                <td>
+                  <code>path</code>, <code>data</code>, <code>options</code>
+                </td>
+                <td>
+                  <code>-P</code> / <code>--path</code><br /><code>-D</code> /
+                  <code>--data</code><br /><code>-O</code> /
+                  <code>--options</code>
+                </td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+      </section>
+
+      <footer class="footer">
+        <span
+          >fscli is a small wrapper, not a new file-system abstraction.</span
+        >
+        <div class="footer-links">
+          <a href="https://www.npmjs.com/package/fscli">npm package</a>
+          <a href="https://github.com/fscli/fscli">GitHub repository</a>
+        </div>
+      </footer>
+    </main>
   </body>
 </html>

@@ -1,0 +1,301 @@
+import assert from 'node:assert/strict'
+import { access, mkdtemp, readFile, rm, writeFile } from 'node:fs/promises'
+import { constants } from 'node:fs'
+import { tmpdir } from 'node:os'
+import { join } from 'node:path'
+import { spawnSync } from 'node:child_process'
+import { fileURLToPath } from 'node:url'
+import test from 'node:test'
+
+const cliPath = fileURLToPath(new URL('../../cli/index.js', import.meta.url))
+
+function runCli(args, cwd, options = {}) {
+  const { nodeArgs = [], encoding = 'utf8' } = options
+
+  return spawnSync(process.execPath, [...nodeArgs, cliPath, ...args], {
+    cwd,
+    encoding,
+    windowsHide: true,
+  })
+}
+
+function dataImport(source) {
+  return `data:text/javascript,${encodeURIComponent(source)}`
+}
+
+async function pathExists(path) {
+  try {
+    await access(path, constants.F_OK)
+    return true
+  } catch {
+    return false
+  }
+}
+
+test('fails fast when no command is provided', () => {
+  const result = runCli([], process.cwd())
+
+  assert.equal(result.status, 1)
+  assert.match(result.stderr, /Missing command/)
+})
+
+test('fails fast for unknown commands', () => {
+  const result = runCli(['definitelyNotARealCommand'], process.cwd())
+
+  assert.equal(result.status, 1)
+  assert.match(result.stderr, /Unknown command: definitelyNotARealCommand/)
+})
+
+test('writes and reads a file with positional arguments', async (t) => {
+  const sandbox = await mkdtemp(join(tmpdir(), 'fscli-int-'))
+  t.after(() => rm(sandbox, { recursive: true, force: true }))
+
+  const filePath = join(sandbox, 'note.txt')
+
+  const writeResult = runCli(
+    ['writeFile', filePath, 'hello from fscli', '{"encoding":"utf8"}'],
+    sandbox
+  )
+
+  assert.equal(writeResult.status, 0, writeResult.stderr)
+
+  const readResult = runCli(
+    ['readFile', filePath, '{"encoding":"utf8"}'],
+    sandbox
+  )
+
+  assert.equal(readResult.status, 0, readResult.stderr)
+  assert.equal(readResult.stdout, 'hello from fscli\n')
+})
+
+test('supports named flags for directory creation and removal', async (t) => {
+  const sandbox = await mkdtemp(join(tmpdir(), 'fscli-int-'))
+  t.after(() => rm(sandbox, { recursive: true, force: true }))
+
+  const directoryPath = join(sandbox, 'nested')
+
+  const mkdirResult = runCli(['mkdir', '--path', directoryPath], sandbox)
+  assert.equal(mkdirResult.status, 0, mkdirResult.stderr)
+  assert.equal(await pathExists(directoryPath), true)
+
+  const rmdirResult = runCli(['rmdir', '-P', directoryPath], sandbox)
+  assert.equal(rmdirResult.status, 0, rmdirResult.stderr)
+  assert.equal(await pathExists(directoryPath), false)
+})
+
+test('prints list-like results for readdir output', async (t) => {
+  const sandbox = await mkdtemp(join(tmpdir(), 'fscli-int-'))
+  t.after(() => rm(sandbox, { recursive: true, force: true }))
+
+  await writeFile(join(sandbox, 'alpha.txt'), 'a')
+  await writeFile(join(sandbox, 'beta.txt'), 'b')
+
+  const result = runCli(['readdir', sandbox], sandbox)
+
+  assert.equal(result.status, 0, result.stderr)
+  assert.match(result.stdout, /alpha\.txt/)
+  assert.match(result.stdout, /beta\.txt/)
+})
+
+test('writes raw bytes when the command returns a Uint8Array', async (t) => {
+  const sandbox = await mkdtemp(join(tmpdir(), 'fscli-int-'))
+  t.after(() => rm(sandbox, { recursive: true, force: true }))
+
+  const filePath = join(sandbox, 'bytes.bin')
+  const bytes = Buffer.from([0, 1, 2, 255])
+  await writeFile(filePath, bytes)
+
+  const result = runCli(['readFile', filePath], sandbox, { encoding: 'buffer' })
+
+  assert.equal(result.status, 0, result.stderr.toString())
+  assert.deepEqual(result.stdout, bytes)
+})
+
+test('does not add an extra newline to string results that already end with one', async (t) => {
+  const sandbox = await mkdtemp(join(tmpdir(), 'fscli-int-'))
+  t.after(() => rm(sandbox, { recursive: true, force: true }))
+
+  const filePath = join(sandbox, 'line.txt')
+  await writeFile(filePath, 'already done\n')
+
+  const result = runCli(['readFile', filePath, '{"encoding":"utf8"}'], sandbox)
+
+  assert.equal(result.status, 0, result.stderr)
+  assert.equal(result.stdout, 'already done\n')
+})
+
+test('falls back to the original string when JSON parsing fails', async (t) => {
+  const sandbox = await mkdtemp(join(tmpdir(), 'fscli-int-'))
+  t.after(() => rm(sandbox, { recursive: true, force: true }))
+
+  const filePath = join(sandbox, 'broken-json.txt')
+
+  const writeResult = runCli(
+    ['writeFile', filePath, '{not-valid-json}', '{"encoding":"utf8"}'],
+    sandbox
+  )
+
+  assert.equal(writeResult.status, 0, writeResult.stderr)
+
+  const readResult = runCli(
+    ['readFile', filePath, '{"encoding":"utf8"}'],
+    sandbox
+  )
+
+  assert.equal(readResult.status, 0, readResult.stderr)
+  assert.equal(readResult.stdout, '{not-valid-json}\n')
+})
+
+test('decodes quoted JSON strings before invoking node fs', async (t) => {
+  const sandbox = await mkdtemp(join(tmpdir(), 'fscli-int-'))
+  t.after(() => rm(sandbox, { recursive: true, force: true }))
+
+  const filePath = join(sandbox, 'quoted.txt')
+
+  const writeResult = runCli(
+    ['writeFile', filePath, '"quoted value"', '{"encoding":"utf8"}'],
+    sandbox
+  )
+
+  assert.equal(writeResult.status, 0, writeResult.stderr)
+
+  const readResult = runCli(
+    ['readFile', filePath, '{"encoding":"utf8"}'],
+    sandbox
+  )
+
+  assert.equal(readResult.status, 0, readResult.stderr)
+  assert.equal(readResult.stdout, 'quoted value\n')
+})
+
+test('handles generated short flags when parameter initials collide', async (t) => {
+  const sandbox = await mkdtemp(join(tmpdir(), 'fscli-int-'))
+  t.after(() => rm(sandbox, { recursive: true, force: true }))
+
+  const filePath = join(sandbox, 'collision.txt')
+  await writeFile(filePath, 'collision ok')
+
+  const preload = dataImport(`
+    const original = Function.prototype.toString
+    Function.prototype.toString = function () {
+      if (this.name === 'readFile') {
+        return 'async function readFile(path, pattern) {}'
+      }
+      return original.call(this)
+    }
+  `)
+
+  const result = runCli(
+    ['readFile', '--path', filePath, '--pattern', '{"encoding":"utf8"}'],
+    sandbox,
+    { nodeArgs: ['--import', preload] }
+  )
+
+  assert.equal(result.status, 0, result.stderr)
+  assert.equal(result.stdout, 'collision ok\n')
+})
+
+test('fails when a generated short flag cannot be inferred', async (t) => {
+  const sandbox = await mkdtemp(join(tmpdir(), 'fscli-int-'))
+  t.after(() => rm(sandbox, { recursive: true, force: true }))
+
+  const filePath = join(sandbox, 'long-only.txt')
+  await writeFile(filePath, 'long only')
+
+  const preload = dataImport(`
+    const original = Function.prototype.toString
+    Function.prototype.toString = function () {
+      if (this.name === 'readFile') {
+        return 'async function readFile(_, options) {}'
+      }
+      return original.call(this)
+    }
+  `)
+
+  const result = runCli(
+    ['readFile', filePath, '{"encoding":"utf8"}'],
+    sandbox,
+    { nodeArgs: ['--import', preload] }
+  )
+
+  assert.equal(result.status, 1)
+  assert.match(result.stderr, /ERR_INVALID_ARG_TYPE/)
+})
+
+test('fails when argument names cannot be inferred from the function source', () => {
+  const preload = dataImport(`
+    const original = Function.prototype.toString
+    Function.prototype.toString = function () {
+      if (this.name === 'readFile') {
+        return 'function readFile'
+      }
+      return original.call(this)
+    }
+  `)
+
+  const result = runCli(['readFile', './package.json'], process.cwd(), {
+    nodeArgs: ['--import', preload],
+  })
+
+  assert.equal(result.status, 1)
+  assert.match(result.stderr, /Could not infer argument names for "readFile"/)
+})
+
+test('passes through null values returned by parseArgs', () => {
+  const preload = dataImport(`
+    import util from 'node:util'
+    import { syncBuiltinESMExports } from 'node:module'
+
+    const original = util.parseArgs
+    let calls = 0
+
+    util.parseArgs = function (...args) {
+      calls += 1
+
+      if (calls === 2) {
+        return {
+          values: { path: null },
+          positionals: [],
+        }
+      }
+
+      return original.apply(this, args)
+    }
+
+    syncBuiltinESMExports()
+  `)
+
+  const result = runCli(['readFile'], process.cwd(), {
+    nodeArgs: ['--import', preload],
+  })
+
+  assert.equal(result.status, 1)
+  assert.match(result.stderr, /TypeError|ERR_INVALID_ARG_TYPE/)
+})
+
+test('decodes primitive literals before invoking node fs', async (t) => {
+  const sandbox = await mkdtemp(join(tmpdir(), 'fscli-int-'))
+  t.after(() => rm(sandbox, { recursive: true, force: true }))
+
+  const filePath = join(sandbox, 'truncate.txt')
+  await writeFile(filePath, '1234')
+
+  const numberResult = runCli(['truncate', filePath, '1'], sandbox)
+  assert.equal(numberResult.status, 0, numberResult.stderr)
+  assert.equal(await readFile(filePath, 'utf8'), '1')
+
+  const truePath = join(sandbox, 'bool-true')
+  const trueResult = runCli(['mkdir', truePath, 'true'], sandbox)
+  assert.equal(trueResult.status, 0, trueResult.stderr)
+  assert.equal(await pathExists(truePath), true)
+
+  const falsePath = join(sandbox, 'bool-false')
+  const falseResult = runCli(['mkdir', falsePath, 'false'], sandbox)
+  assert.equal(falseResult.status, 0, falseResult.stderr)
+  assert.equal(await pathExists(falsePath), true)
+
+  const arrayPath = join(sandbox, 'array-options')
+  const arrayResult = runCli(['mkdir', arrayPath, '[1]'], sandbox)
+  assert.equal(arrayResult.status, 0, arrayResult.stderr)
+  assert.equal(await pathExists(arrayPath), true)
+})
